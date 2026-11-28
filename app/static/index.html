@@ -99,6 +99,7 @@
           <button class="p full" onclick="loginVerify()">Continue</button>
         </div>
         <div class="msg" id="l_msg" hidden></div>
+        <p class="mut" id="l_reg" style="margin-top:.8rem" hidden><a href="#" onclick="el('r_email').value = el('l_email').value; tab('reg'); return false">Register this email instead</a></p>
       </div>
 
       <div id="p_reg" hidden>
@@ -255,11 +256,17 @@ async function regVerify() {
   if (j.error) return show('r_msg', j.error);
   el('r_form').hidden = true; el('r_done').hidden = false;
 }
+const EMAIL_OK = /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/;
 async function loginSend() {
-  const j = await api('/api/login', {email: el('l_email').value, channel: 'email'});
-  if (j.error) return show('l_msg', j.error); el('l_step2').hidden = false; show('l_msg', 'If this email has an account, a code is on its way.', true);
+  el('l_reg').hidden = true; el('l_step2').hidden = true;
+  const email = el('l_email').value.trim();
+  if (!EMAIL_OK.test(email)) return show('l_msg', 'Enter a valid email address.');
+  const j = await api('/api/login', {email, channel: 'email'});
+  if (j.error) { el('l_reg').hidden = false; return show('l_msg', j.error); }
+  el('l_step2').hidden = false; show('l_msg', 'A code is on its way to ' + email + '.', true);
 }
 async function loginVerify() {
+  if (!/^\d{6}$/.test(el('l_code').value.trim())) return show('l_msg', 'Enter the 6-digit code from your email.');
   const j = await api('/api/login/verify', {email: el('l_email').value, channel: 'email', code: el('l_code').value});
   if (j.error) return show('l_msg', j.error);
   tmp = j.token;
@@ -268,6 +275,7 @@ async function loginVerify() {
   enter(j.token);
 }
 async function tfa(kind) {
+  if (kind == 'code' && !/^\d{6}$/.test(el('t_code').value.trim())) return show('t_msg', 'Enter the 6-digit code from your authenticator app.');
   const j = await api('/api/2fa/verify', {[kind]: el(kind == 'code' ? 't_code' : 't_rec').value}, tmp);
   if (j.error) return show('t_msg', j.error); enter(j.token);
 }

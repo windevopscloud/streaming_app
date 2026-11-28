@@ -126,12 +126,11 @@ def login(data, req):
     if channel not in channels():
         raise ApiError(400, "channel must be " + " or ".join(channels()))
     user = get_user(email)
-    verified = user and _fully_verified(user)
-    if verified:
-        try:
-            _send_user_code(user, channel)
-        except ApiError:
-            pass  # throttled: answer identically so existence is not revealed
+    if not user:
+        raise ApiError(404, "This email is not registered. Register first.")
+    if not _fully_verified(user):
+        raise ApiError(409, "This email is not verified yet. Register again to get a new code.")
+    _send_user_code(user, channel)   # a throttled send answers 429 with its own message
     return GENERIC
 
 

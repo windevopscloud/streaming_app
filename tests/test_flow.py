@@ -115,10 +115,13 @@ def test_resend_throttle_and_new_code_invalidates_old():
         assert call("POST", "/api/verify", {"email": email, "channel": "email", "code": first})[0] == 400
 
 
-def test_no_account_enumeration():
-    r1 = call("POST", "/api/login", {"email": "nobody@example.com", "channel": "email"})
-    r2 = call("POST", "/api/register", {"email": "never-seen@example.com"})  # unknown email: same answer as login
-    assert r1[0] == 200 and r2[0] == 200 and r1[1] == r2[1]
+def test_login_checks_the_email_is_registered():
+    r = call("POST", "/api/login", {"email": "nobody@example.com", "channel": "email"})
+    assert r[0] == 404 and "not registered" in r[1]["error"]
+    # registered but never verified
+    assert call("POST", "/api/register", {"email": "half@example.com"})[0] == 200
+    r = call("POST", "/api/login", {"email": "half@example.com", "channel": "email"})
+    assert r[0] == 409 and "not verified" in r[1]["error"]
 
 
 def test_register_existing_account_tells_the_form():
