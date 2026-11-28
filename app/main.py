@@ -430,7 +430,7 @@ async def publish(request):
     ev = await run_in_threadpool(_store_event, topic, message)
     broker.publish(ev)
     return JSONResponse({"ok": True, "seq": ev["seq"]},
-                        background=BackgroundTask(_email_subscribers, ev))
+                        background=BackgroundTask(_email_subscribers, ev) if config.EVENT_EMAILS else None)
 
 
 def _fmt(ev):

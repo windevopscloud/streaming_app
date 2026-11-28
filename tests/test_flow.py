@@ -15,7 +15,7 @@ import urllib.request
 _tmp = tempfile.mkdtemp()
 os.environ.update({
     "DATABASE_URL": f"sqlite:///{_tmp}/t.db", "MESSAGING": "console", "SECRET_KEY": "test-secret",
-    "PUBLISH_KEY": "pubkey", "MFA_REQUIRED": "0", "OTP_SENDS_PER_HOUR": "3", "CONFIRM_RESEND_GAP": "0",
+    "PUBLISH_KEY": "pubkey", "MFA_REQUIRED": "0", "OTP_SENDS_PER_HOUR": "3", "CONFIRM_RESEND_GAP": "0", "EVENT_EMAILS": "1",
 })
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
