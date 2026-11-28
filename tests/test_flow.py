@@ -117,8 +117,18 @@ def test_resend_throttle_and_new_code_invalidates_old():
 
 def test_no_account_enumeration():
     r1 = call("POST", "/api/login", {"email": "nobody@example.com", "channel": "email"})
-    r2 = call("POST", "/api/register", {"email": "a@example.com"})
+    r2 = call("POST", "/api/register", {"email": "never-seen@example.com"})  # unknown email: same answer as login
     assert r1[0] == 200 and r2[0] == 200 and r1[1] == r2[1]
+
+
+def test_register_existing_account_tells_the_form():
+    email = "already@example.com"
+    signup(email)
+    r = call("POST", "/api/register", {"email": email})
+    assert r[0] == 200 and r[1].get("exists") is True
+    # a half-finished registration still gets a fresh code, and is not reported as existing
+    r2 = call("POST", "/api/register", {"email": "fresh@example.com"})
+    assert r2[0] == 200 and "exists" not in r2[1]
 
 
 def test_input_validation():

@@ -85,7 +85,8 @@ def register(data, req):
     phone = norm_phone(data.get("phone")) if config.SMS_ENABLED else ""  # phone column stays NOT NULL: "" = none
     user = get_user(email)
     if user and _fully_verified(user):
-        return GENERIC  # never reveal that the account exists
+        # the sign-up form tells the person to log in or recover access (no code is sent)
+        return {"ok": True, "exists": True, "message": "This email is already registered."}
     if user:
         if config.SMS_ENABLED:
             db.x("UPDATE users SET phone=?, phone_verified=0 WHERE id=?", (phone, user["id"]))

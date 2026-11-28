@@ -4,9 +4,9 @@
 <title>StreamNotify</title>
 <style>
   :root{--bg:#f5f6f8;--card:#fff;--fg:#1b1d21;--mut:#69707a;--line:#e1e4e8;--acc:#2554d6;--accbg:#e8eefc;--acctx:#1a3fa8;
-        --ok:#1f7a4d;--okbg:#e3f5ec;--bad:#b3261e;--badbg:#fdeceb;--btn:#1b1d21;--btntx:#fff}
+        --ok:#1f7a4d;--okbg:#e3f5ec;--bad:#b3261e;--badbg:#fdeceb;--warn:#8a5a00;--warnbg:#fdf3dc;--btn:#1b1d21;--btntx:#fff}
   @media (prefers-color-scheme:dark){:root{--bg:#121316;--card:#1b1d21;--fg:#ececee;--mut:#9aa1ab;--line:#2c2f35;--acc:#7c9dff;--accbg:#1d2740;--acctx:#b9c9ff;
-        --ok:#5fcf8a;--okbg:#17301f;--bad:#ff8a80;--badbg:#3a1c1a;--btn:#ececee;--btntx:#121316}}
+        --ok:#5fcf8a;--okbg:#17301f;--bad:#ff8a80;--badbg:#3a1c1a;--warn:#f0c36a;--warnbg:#3a2f14;--btn:#ececee;--btntx:#121316}}
   *{box-sizing:border-box}
   body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg)}
   [hidden]{display:none!important}
@@ -21,7 +21,7 @@
   button.full{width:100%;margin-top:.9rem}
   button:disabled{opacity:.55;cursor:default}
   .msg{margin-top:.8rem;padding:.55rem .7rem;border-radius:8px;font-size:14px}
-  .msg.ok{background:var(--okbg);color:var(--ok)} .msg.bad{background:var(--badbg);color:var(--bad)}
+  .msg.ok{background:var(--okbg);color:var(--ok)} .msg.bad{background:var(--badbg);color:var(--bad)} .msg.warn{background:var(--warnbg);color:var(--warn)}
   .tag{display:inline-block;background:var(--accbg);color:var(--acctx);border-radius:6px;padding:0 .5rem;font-size:12px;font-weight:600;margin-right:.4rem}
   .tag.ok{background:var(--okbg);color:var(--ok)}
 
@@ -103,14 +103,25 @@
 
       <div id="p_reg" hidden>
         <div class="steps"><span class="dot on">1</span>Email<span class="ln"></span><span class="dot">2</span>Verify<span class="ln"></span><span class="dot">3</span>Authenticator</div>
-        <label for="r_email">Email</label><input id="r_email" type="email" autocomplete="email" placeholder="name@company.com">
-        <button class="p full" onclick="regSend()">Send code</button>
-        <div id="r_step2" hidden>
-          <label for="r_code">6-digit code from your email</label><input id="r_code" class="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="······">
-          <button class="p full" onclick="regVerify()">Verify email</button>
+        <div id="r_form">
+          <label for="r_email">Email</label><input id="r_email" type="email" autocomplete="email" placeholder="name@company.com">
+          <button class="p full" onclick="regSend()">Send code</button>
+          <div id="r_step2" hidden>
+            <label for="r_code">6-digit code from your email</label><input id="r_code" class="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="······">
+            <button class="p full" onclick="regVerify()">Verify email</button>
+          </div>
+          <p class="mut" style="margin-top:1rem">After you verify your email, log in and set up your authenticator app. It is required.</p>
+          <div class="msg" id="r_msg" hidden></div>
         </div>
-        <p class="mut" style="margin-top:1rem">After you verify your email, log in and set up your authenticator app. It is required.</p>
-        <div class="msg" id="r_msg" hidden></div>
+        <div id="r_done" hidden>
+          <div class="msg ok"><b>Registration successful</b><br>Your email is verified. Log in to set up your authenticator.</div>
+          <button class="p full" onclick="regToLogin(false)">Log in</button>
+        </div>
+        <div id="r_exists" hidden>
+          <div class="msg warn"><b>This email is already registered</b><br>Log in with an email code, or recover access if you lost your authenticator.</div>
+          <button class="p full" onclick="regToLogin(false)">Log in</button>
+          <button class="full" onclick="regToLogin(true)">Recover access</button>
+        </div>
       </div>
     </div>
 
@@ -226,16 +237,23 @@ function view(v) { ['v_login_reg', 'v_setup', 'v_2fa'].forEach(x => el(x).hidden
 function tab(t) {
   el('tab_login').className = t == 'login' ? 'on' : ''; el('tab_reg').className = t == 'reg' ? 'on' : '';
   el('p_login').hidden = t != 'login'; el('p_reg').hidden = t != 'reg';
+  if (t == 'reg') { el('r_form').hidden = false; el('r_done').hidden = true; el('r_exists').hidden = true; el('r_step2').hidden = true; show('r_msg', ''); }
 }
 function toLogin() { tmp = null; view('v_login_reg'); tab('login'); }
 async function regSend() {
   const j = await api('/api/register', {email: el('r_email').value});
-  if (j.error) return show('r_msg', j.error); el('r_step2').hidden = false; show('r_msg', 'If this email can register, a code is on its way.', true);
+  if (j.error) return show('r_msg', j.error);
+  if (j.exists) { el('r_form').hidden = true; el('r_exists').hidden = false; return; }
+  el('r_step2').hidden = false; show('r_msg', 'If this email can register, a code is on its way.', true);
+}
+function regToLogin(recover) {
+  el('l_email').value = el('r_email').value; tab('login'); el('l_step2').hidden = true;
+  show('l_msg', recover ? 'Lost your authenticator? Request a code, enter it, and use a recovery code on the next screen.' : '', true);
 }
 async function regVerify() {
   const j = await api('/api/verify', {email: el('r_email').value, channel: 'email', code: el('r_code').value});
   if (j.error) return show('r_msg', j.error);
-  el('l_email').value = el('r_email').value; tab('login'); show('l_msg', 'Email verified. Log in to set up your authenticator.', true);
+  el('r_form').hidden = true; el('r_done').hidden = false;
 }
 async function loginSend() {
   const j = await api('/api/login', {email: el('l_email').value, channel: 'email'});
