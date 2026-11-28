@@ -1,4 +1,6 @@
-# Test publisher: posts to topic "alerts" every minute. Suspended by default.
+# Publisher: every minute it posts one event to EVERY topic in the plans table, so all active
+# subscriptions receive it (browser stream + email).
+#   stop:   kubectl patch cronjob streamnotify-publisher -p '{"spec":{"suspend":true}}'
 #   start:  kubectl patch cronjob streamnotify-publisher -p '{"spec":{"suspend":false}}'
 #   once:   kubectl create job --from=cronjob/streamnotify-publisher test-1
 apiVersion: batch/v1
@@ -7,7 +9,7 @@ metadata:
   name: streamnotify-publisher
   namespace: default
 spec:
-  suspend: true
+  suspend: false
   schedule: "* * * * *"
   concurrencyPolicy: Forbid
   jobTemplate:
@@ -25,11 +27,15 @@ spec:
                 - |
                   import json, ssl, time, urllib.request
                   key = open("/mnt/secrets-store/publish-key").read().strip()
-                  body = json.dumps({"topic": "alerts", "message": "Test event " + time.strftime("%H:%M:%S", time.gmtime())}).encode()
-                  req = urllib.request.Request("https://streamnotify/api/publish", body,
-                        {"X-Publish-Key": key, "Content-Type": "application/json"})
                   ctx = ssl._create_unverified_context()   # in-cluster call, pod cert is self-signed
-                  print(urllib.request.urlopen(req, timeout=10, context=ctx).read())
+                  base = "https://streamnotify"
+                  plans = json.loads(urllib.request.urlopen(base + "/api/plans", timeout=10, context=ctx).read())["plans"]
+                  stamp = time.strftime("%H:%M:%S", time.gmtime())
+                  for p in plans:
+                      body = json.dumps({"topic": p["topic"], "message": p["title"] + " update " + stamp + " UTC"}).encode()
+                      req = urllib.request.Request(base + "/api/publish", body,
+                            {"X-Publish-Key": key, "Content-Type": "application/json"})
+                      print(p["topic"], urllib.request.urlopen(req, timeout=10, context=ctx).read())
               volumeMounts:
                 - {name: secrets, mountPath: /mnt/secrets-store, readOnly: true}
           volumes:
