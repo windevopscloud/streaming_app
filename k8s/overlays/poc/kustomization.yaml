@@ -19,3 +19,4 @@ configMapGenerator:
       - BASE_URL=https://streaming.windevopscloud.com
       - DB_NAME=streamnotify
       - DB_SSLMODE=require
+      - OTP_SENDS_PER_HOUR=10
