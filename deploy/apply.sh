@@ -36,9 +36,6 @@ patches:
         value: {eks.amazonaws.com/role-arn: "arn:aws:iam::${ACCOUNT_ID}:role/streamnotify-role"}
 KUST
 
-# Create or sync the database, the app DB user (password from Secrets Manager) and the tables
-bash deploy/db-bootstrap.sh
-
 # The pod mounts these secrets through the CSI driver; with a value or key missing it never starts.
 # Fail here, with the reason, instead of timing out on the rollout.
 check_secret() {   # <secret-id> <key>...
