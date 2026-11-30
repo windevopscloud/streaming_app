@@ -36,6 +36,34 @@ patches:
         value: {eks.amazonaws.com/role-arn: "arn:aws:iam::${ACCOUNT_ID}:role/streamnotify-role"}
 KUST
 
+# Create or sync the database, the app DB user (password from Secrets Manager) and the tables
+bash deploy/db-bootstrap.sh
+
+# The pod mounts these secrets through the CSI driver; with a value or key missing it never starts.
+# Fail here, with the reason, instead of timing out on the rollout.
+check_secret() {   # <secret-id> <key>...
+  local id="$1"; shift
+  local json
+  if ! json=$(aws secretsmanager get-secret-value --region "$REGION" --secret-id "$id" --query SecretString --output text 2>&1); then
+    echo "Secret ${id} has no usable value (missing or never set): $(echo "$json" | tail -1)"; return 1
+  fi
+  echo "$json" | python3 -c "
+import sys, json
+try:
+    have = json.load(sys.stdin)
+except Exception:
+    sys.exit('Secret ${id} is not JSON')
+missing = [k for k in sys.argv[1:] if not have.get(k)]
+sys.exit('Secret ${id} is missing keys: ' + ', '.join(missing)) if missing else None
+" "$@"
+}
+echo "Checking secrets..."
+bad=0
+check_secret ses/poc/smtp SMTP_USER SMTP_PASSWORD || bad=1
+check_secret streamnotify/poc/app SECRET_KEY PUBLISH_KEY || bad=1
+check_secret streamnotify/poc/rds-app username password || bad=1
+[ "$bad" = "0" ] || { echo "Set the secrets above, then run the deploy again."; exit 1; }
+
 # The Ingress and Service are checked by the AWS Load Balancer Controller's webhooks,
 # so the controller must be running before we apply.
 echo "Waiting for the AWS Load Balancer Controller..."
@@ -54,7 +82,13 @@ for attempt in 1 2 3 4 5; do
 done
 [ "$applied" = "1" ] || { echo "kubectl apply failed after 5 attempts"; exit 1; }
 
-kubectl rollout status deployment/streamnotify -n default --timeout=300s
+if ! kubectl rollout status deployment/streamnotify -n default --timeout=300s; then
+  echo "=== Rollout failed. Pod state ==="
+  kubectl get pods -n default -l app=streamnotify -o wide || true
+  kubectl describe pod -n default -l app=streamnotify | tail -30 || true
+  kubectl logs deploy/streamnotify -n default --all-containers --tail=30 || true
+  exit 1
+fi
 kubectl get pods -n default -l app=streamnotify
 
 # The ALB address for the DNS record (shown at the end of the deploy job log)

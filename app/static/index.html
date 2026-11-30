@@ -243,6 +243,7 @@ function tab(t) {
 function toLogin() { tmp = null; view('v_login_reg'); tab('login'); }
 async function regSend() {
   const j = await api('/api/register', {email: el('r_email').value});
+  if (j._status == 429) { el('r_step2').hidden = false; return show('r_msg', 'Too many codes requested. Enter the last code we emailed you (valid for 5 minutes), or try again later.'); }
   if (j.error) return show('r_msg', j.error);
   if (j.exists) { el('r_form').hidden = true; el('r_exists').hidden = false; return; }
   el('r_step2').hidden = false; show('r_msg', 'If this email can register, a code is on its way.', true);
@@ -262,6 +263,7 @@ async function loginSend() {
   const email = el('l_email').value.trim();
   if (!EMAIL_OK.test(email)) return show('l_msg', 'Enter a valid email address.');
   const j = await api('/api/login', {email, channel: 'email'});
+  if (j._status == 429) { el('l_step2').hidden = false; return show('l_msg', 'Too many codes requested. Enter the last code we emailed you (valid for 5 minutes), or try again later.'); }
   if (j.error) { el('l_reg').hidden = false; return show('l_msg', j.error); }
   el('l_step2').hidden = false; show('l_msg', 'A code is on its way to ' + email + '.', true);
 }
