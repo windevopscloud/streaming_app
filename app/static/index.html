@@ -372,6 +372,8 @@ function openCheckout() {
   show('av_msg', ''); show('co_msg', '');
   if (!total) return pay();       // only free plans: no card needed
   el('co').hidden = false; el('co_title').textContent = 'Pay ' + money(total) + ' for ' + sel.map(p => p.title).join(', ');
+  el('co').scrollIntoView({behavior: 'smooth', block: 'center'});   // bring the card form into view
+  el('c_num').focus({preventScroll: true});
 }
 async function pay() {
   const topics = [...picked]; el('paybtn').disabled = true;
