@@ -36,12 +36,18 @@ patches:
         value: {eks.amazonaws.com/role-arn: "arn:aws:iam::${ACCOUNT_ID}:role/streamnotify-role"}
 KUST
 
+# Create or sync the database, the app DB user (password from Secrets Manager) and the tables
+bash deploy/db-bootstrap.sh
+
 # The pod mounts these secrets through the CSI driver; with a value or key missing it never starts.
 # Fail here, with the reason, instead of timing out on the rollout.
 check_secret() {   # <secret-id> <key>...
   local id="$1"; shift
   local json
   if ! json=$(aws secretsmanager get-secret-value --region "$REGION" --secret-id "$id" --query SecretString --output text 2>&1); then
+    if echo "$json" | grep -q AccessDenied; then
+      echo "Skipping the check of ${id}: this role is not allowed to read it (the pod reads it with its own role)"; return 0
+    fi
     echo "Secret ${id} has no usable value (missing or never set): $(echo "$json" | tail -1)"; return 1
   fi
   echo "$json" | python3 -c "
