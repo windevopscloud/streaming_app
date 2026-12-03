@@ -28,7 +28,7 @@ SECRET_KEY = _secret("SECRET_KEY", "dev-only-change-me")
 MESSAGING = os.environ.get("MESSAGING", "console")  # console | smtp | aws
 EVENT_EMAILS = os.environ.get("EVENT_EMAILS", "0") == "1"  # 1: also email each published event to the topic subscribers (default: live stream only)
 SMS_ENABLED = os.environ.get("SMS_ENABLED", "0") == "1"  # 0: email OTP only (default); 1: also require/verify a mobile number
-AWS_REGION = os.environ.get("AWS_REGION", "us-west-2")
+AWS_REGION = os.environ.get("AWS_REGION", "us-east-1")
 SES_FROM = os.environ.get("SES_FROM", "")
 SNS_SENDER_ID = os.environ.get("SNS_SENDER_ID", "")
 BASE_URL = os.environ.get("BASE_URL", "http://localhost:8000").rstrip("/")

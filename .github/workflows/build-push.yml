@@ -17,16 +17,16 @@ on:
       - "requirements.txt"
 
 env:
-  AWS_REGION: us-west-2
-  AWS_DEFAULT_REGION: us-west-2
+  AWS_REGION: us-east-1
+  AWS_DEFAULT_REGION: us-east-1
   ECR_REPO: streamnotify
   APP_NAME: streamnotify
-  ENVIRONMENT: poc
-  DB_PARAM: /rds/signup-poc/endpoint   # same RDS instance as signup_app (own database + own user)
+  ENVIRONMENT: dev
+  DB_PARAM: /rds/signup-dev/endpoint   # same RDS instance as signup_app (own database + own user)
 
 jobs:
   build:
-    runs-on: streaming_app-runner-poc
+    runs-on: streaming_app-runner
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -58,7 +58,7 @@ jobs:
   deploy:
     needs: build
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.deploy == 'yes'
-    runs-on: streaming_app-runner-poc
+    runs-on: streaming_app-runner
     steps:
       - name: Checkout
         uses: actions/checkout@v6

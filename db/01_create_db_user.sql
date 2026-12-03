@@ -1,5 +1,5 @@
 -- Run by deploy/db-bootstrap.sh as the RDS admin, connected to the default "postgres" database.
--- Variables (set by the script from the Secrets Manager secret streamnotify/poc/rds-app):
+-- Variables (set by the script from the Secrets Manager secret streamnotify/dev/rds-app):
 --   app_user, app_pw, dbname
 -- Safe to run again: it creates what is missing and syncs the password with the secret.
 SELECT format('CREATE ROLE %I LOGIN', :'app_user')

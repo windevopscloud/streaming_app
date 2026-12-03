@@ -14,7 +14,7 @@ metadata:
     alb.ingress.kubernetes.io/healthcheck-path: /healthz
     # live feed (SSE): the app sends a ping every 15s, so a longer idle timeout keeps streams open
     alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=300
-    alb.ingress.kubernetes.io/tags: Environment=poc
+    alb.ingress.kubernetes.io/tags: Environment=dev
 spec:
   ingressClassName: alb
   rules:

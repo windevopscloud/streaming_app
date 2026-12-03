@@ -4,7 +4,7 @@ set -euo pipefail
 export HOME=/root
 export KUBECONFIG=/root/.kube/config
 TAG="${1:?image tag required}"
-REGION="${2:-us-west-2}"
+REGION="${2:-us-east-1}"
 DB_HOST="${3:?RDS endpoint required}"
 
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
@@ -16,7 +16,7 @@ cat > k8s/overlays/run/kustomization.yaml <<KUST
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ../poc
+  - ../dev
 generatorOptions:
   disableNameSuffixHash: true
 configMapGenerator:
@@ -62,9 +62,9 @@ sys.exit('Secret ${id} is missing keys: ' + ', '.join(missing)) if missing else 
 }
 echo "Checking secrets..."
 bad=0
-check_secret ses/poc/smtp SMTP_USER SMTP_PASSWORD || bad=1
-check_secret streamnotify/poc/app SECRET_KEY PUBLISH_KEY || bad=1
-check_secret streamnotify/poc/rds-app username password || bad=1
+check_secret ses/dev/smtp SMTP_USER SMTP_PASSWORD || bad=1
+check_secret streamnotify/dev/app SECRET_KEY PUBLISH_KEY || bad=1
+check_secret streamnotify/dev/rds-app username password || bad=1
 [ "$bad" = "0" ] || { echo "Set the secrets above, then run the deploy again."; exit 1; }
 
 # The Ingress and Service are checked by the AWS Load Balancer Controller's webhooks,

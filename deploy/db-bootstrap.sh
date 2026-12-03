@@ -1,10 +1,10 @@
 #!/bin/bash
 # Runs on the tools EC2 (has psql and the IAM role). Creates or syncs the streamnotify database, the
-# streaming_app user (password from the streamnotify/poc/rds-app secret) and the tables. Safe to repeat.
+# streaming_app user (password from the streamnotify/dev/rds-app secret) and the tables. Safe to repeat.
 set -euo pipefail
 export HOME=/root
-REGION="${AWS_REGION:-us-west-2}"
-APP_SECRET="${APP_SECRET:-streamnotify/poc/rds-app}"
+REGION="${AWS_REGION:-us-east-1}"
+APP_SECRET="${APP_SECRET:-streamnotify/dev/rds-app}"
 
 get() { aws secretsmanager get-secret-value --region "$REGION" --secret-id "$1" --query SecretString --output text; }
 j() { echo "$1" | python3 -c "import sys,json; print(json.load(sys.stdin)['$2'])"; }
